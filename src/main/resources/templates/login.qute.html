@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<style>
+    body { font-family: sans-serif; display: grid; place-items: center; height: 100vh; background: #f4f4f4; }
+    form { background: white; padding: 20px; border-radius: 8px; border: 1px solid #ccc; }
+    input { display: block; margin: 10px 0; padding: 8px; width: 200px; }
+    button { cursor: pointer; padding: 5px 15px; }
+</style>
+<body>
+
+<form action="/j_security_check" method="POST">
+    {#if msg}
+        <div class="error-msg">{msg}</div>
+    {/if}
+    <label for="j_username">Username:</label>
+    <input type="text" name="j_username" id="username" required>
+
+    <label for="j_password">Password:</label>
+    <input type="password" name="j_password" id="password" required>
+
+    <button type="submit">Accedi</button> <br> <br>
+    <a href="/registration" class="reg-link">Non hai un account? Registrati qui</a>
+</form>
+
+
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<style>
+    body { font-family: sans-serif; display: grid; place-items: center; height: 100vh; background: #f4f4f4; }
+    form { background: white; padding: 20px; border-radius: 8px; border: 1px solid #ccc; }
+    input { display: block; margin: 10px 0; padding: 8px; width: 200px; }
+    button { cursor: pointer; padding: 5px 15px; }
+</style>
+<body>
+{#if msg}
+    <div style="color:red" id="div">
+        {msg}
+    </div>
+{/if}
+<form action="registration" method = "POST">
+    <label for="username">Username:</label>
+    <input type="text" name ="username" id="username" required> <br>
+    <label for="password">Password:</label>
+    <input type="password" name ="password" id="password" required> <br>
+    <label for="confirmPassword">Conferma Password:</label>
+    <input type="password" name="confirmPassword" id="confirmPassword" required> <br>
+    <button type="submit" name = "submit" id="submit">Registrati</button> <button type="reset" name="reset" id="reset">Reset</button><br><br>
+    <a href="/login" class="acc-link">Hai gia un account? Accedi qui</a>
+</form>
+
+</body>
+</html>

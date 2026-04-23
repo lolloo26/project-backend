@@ -1,9 +1,15 @@
 package locali.database.persistence.entity;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name="\"user\"")
+
 public class User {
+    public enum UserRole {
+        user, admin
+    }
     @Id
     @Column(name="id")
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -12,21 +18,23 @@ public class User {
     private String username;
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
-    @Column(name = "role", nullable = false, columnDefinition = "user")
-    private String role;
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "role")
+    private UserRole role;
 
     public User() {
     }
 
-    public User(int id, String username, String passwordHash,  String role) {
+    public User(int id, String username, String passwordHash,  UserRole role) {
         this.id = id;
         this.username = username;
         this.passwordHash = passwordHash;
         this.role = role;
     }
 
-    public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; }
+    public String getRole() { return role.toString(); }
+    public void setRole(UserRole role) { this.role = role; }
 
     public int getId() {
         return id;
