@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elimina locale — Locali</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #def3fc 0%, #b8e4f7 40%, #cdeef9 100%);
+            display: flex;
+            flex-direction: column;
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            height: 60px;
+            background: rgba(255,255,255,0.55);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.7);
+            box-shadow: 0 2px 12px rgba(100,180,230,0.15);
+        }
+        .nav-left { font-size: 0.95rem; color: #2a6a8a; font-weight: 600; }
+        .nav-left span { color: #1a4f6e; }
+        .nav-right a {
+            display: inline-block;
+            padding: 7px 20px;
+            background: #2a8fc4;
+            color: #fff;
+            border-radius: 20px;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        .nav-right a:hover { background: #1a6fa0; }
+
+        main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .confirm-card {
+            background: rgba(255,255,255,0.9);
+            border-radius: 18px;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 8px 32px rgba(42,143,196,0.15);
+            border: 1px solid rgba(255,255,255,0.8);
+            text-align: center;
+        }
+
+        .icon-warning {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .confirm-card h1 {
+            font-size: 1.4rem;
+            color: #1a4f6e;
+            margin-bottom: 0.6rem;
+        }
+
+        .confirm-card p {
+            color: #6a9ab8;
+            font-size: 0.95rem;
+            margin-bottom: 0.4rem;
+        }
+
+        .place-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #dc2626;
+            margin: 1rem 0 1.5rem;
+            padding: 10px 16px;
+            background: rgba(220, 38, 38, 0.06);
+            border: 1px solid rgba(220, 38, 38, 0.2);
+            border-radius: 10px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .btn-cancel {
+            flex: 1;
+            padding: 12px;
+            background: rgba(42,143,196,0.1);
+            color: #2a6a8a;
+            border: 1.5px solid rgba(42,143,196,0.3);
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+        .btn-cancel:hover { background: rgba(42,143,196,0.18); }
+
+        .btn-delete {
+            flex: 1;
+            padding: 12px;
+            background: #dc2626;
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.15s;
+            box-shadow: 0 3px 10px rgba(220, 38, 38, 0.3);
+        }
+        .btn-delete:hover { background: #b91c1c; transform: translateY(-1px); }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="nav-left">
+        <a href="/">🏠</a>
+        {#if username}
+            Ciao, <span>{username}</span>
+        {/if}
+    </div>
+    <div class="nav-right">
+        <a href="/logout">Esci</a>
+    </div>
+</nav>
+
+<main>
+    <div class="confirm-card">
+        <div class="icon-warning">⚠️</div>
+        <h1>Conferma eliminazione</h1>
+        <p>Stai per eliminare definitivamente il locale:</p>
+
+        <div class="place-name">{place.name}</div>
+
+        <p style="font-size: 0.85rem; color: #dc2626; margin-bottom: 1.5rem;">
+            Questa azione non può essere annullata.
+        </p>
+
+        <div class="btn-group">
+            <a href="/" class="btn-cancel">Annulla</a>
+            <form action="/place/delete/{place.id}" method="POST" style="flex: 1;">
+                <button type="submit" class="btn-delete" style="width: 100%;">Elimina</button>
+            </form>
+        </div>
+    </div>
+</main>
+
+</body>
+</html>

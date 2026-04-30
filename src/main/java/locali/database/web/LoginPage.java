@@ -45,10 +45,7 @@ public class LoginPage {
     @Produces(MediaType.TEXT_HTML)
     @PermitAll
     public TemplateInstance login(@QueryParam("error") String error) {
-        String msg = "";
-        if (error != null) {
-            msg = "Credenziali non valide. Riprova.";
-        }
+        String msg = (error != null) ? "Credenziali non valide. Riprova." : "";
         return loginTemplate.data("msg", msg);
     }
 }

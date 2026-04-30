@@ -1,11 +1,163 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home — Locali</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #def3fc 0%, #b8e4f7 40%, #cdeef9 100%);
+            display: flex;
+            flex-direction: column;
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.55);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 2px 12px rgba(100, 180, 230, 0.15);
+        }
+
+        .nav-left {
+            font-size: 0.95rem;
+            color: #2a6a8a;
+            font-weight: 600;
+        }
+        .nav-left span { color: #1a4f6e; }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .nav-right a {
+            display: inline-block;
+            padding: 7px 20px;
+            background: #2a8fc4;
+            color: #fff;
+            border-radius: 20px;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+            transition: background 0.2s, transform 0.15s;
+            box-shadow: 0 2px 8px rgba(42, 143, 196, 0.35);
+        }
+        .nav-right a:hover { background: #1a6fa0; transform: translateY(-1px); }
+        .nav-right a.btn-publish {
+            background: #16a34a;
+            box-shadow: 0 2px 8px rgba(22, 163, 74, 0.35);
+        }
+        .nav-right a.btn-publish:hover { background: #15803d; }
+
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.4rem;
+            padding: 2rem;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            color: #1a4f6e;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #4a8aaa;
+            font-size: 1rem;
+            text-align: center;
+            margin-top: -0.6rem;
+        }
+
+        .search-wrapper {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            max-width: 560px;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1.5px solid rgba(42, 143, 196, 0.35);
+            border-radius: 50px;
+            padding: 6px 6px 6px 20px;
+            box-shadow: 0 4px 20px rgba(42, 143, 196, 0.18);
+            transition: box-shadow 0.2s, border-color 0.2s;
+        }
+        .search-wrapper:focus-within {
+            border-color: #2a8fc4;
+            box-shadow: 0 4px 28px rgba(42, 143, 196, 0.32);
+        }
+        .search-wrapper input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            outline: none;
+            font-size: 1rem;
+            color: #1a4f6e;
+            padding: 4px 0;
+        }
+        .search-wrapper input::placeholder { color: #90bdd4; }
+
+        .btn-map {
+            flex-shrink: 0;
+            width: 42px;
+            height: 42px;
+            border: none;
+            background: #2a8fc4;
+            border-radius: 50%;
+            font-size: 1.25rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s, transform 0.15s;
+            box-shadow: 0 2px 8px rgba(42, 143, 196, 0.35);
+            line-height: 1;
+        }
+        .btn-map:hover { background: #1a6fa0; transform: scale(1.07); }
+    </style>
 </head>
 <body>
-<a href="/login" class="btn-login">Accedi / Registrati</a>
+
+<nav>
+    <div class="nav-left">
+        <a href="/">🏠</a>
+        {#if username}
+            Ciao, <span>{username}</span>
+        {/if}
+    </div>
+    <div class="nav-right">
+        {#if user}
+            <a href="/publish" class="btn-publish">+ Aggiungi locale</a>
+            <a href="/logout">Esci</a>
+        {#else}
+            <a href="/login">Login</a>
+        {/if}
+    </div>
+</nav>
+
+<main>
+    <h1>Trova il tuo locale</h1>
+    <p class="subtitle">Cerca tra i locali registrati nella tua zona</p>
+
+    <form action="/search" method="GET" class="search-wrapper">
+        <input type="text" placeholder="Cerca per nome…" name="query" autocomplete="off">
+        <button class="btn-map" type="submit" title="Cerca">🗺️</button>
+    </form>
+</main>
 
 </body>
 </html>
