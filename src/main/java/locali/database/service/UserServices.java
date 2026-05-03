@@ -3,17 +3,19 @@ package locali.database.service;
 import io.quarkus.elytron.security.common.BcryptUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import locali.database.persistence.entity.Category;
 import locali.database.persistence.entity.Photo;
 import locali.database.persistence.entity.Place;
+import locali.database.persistence.entity.Review;
 import locali.database.persistence.repository.CategoryRepository;
 import locali.database.persistence.repository.PhotoRepository;
 import locali.database.persistence.repository.PlaceRepository;
+import locali.database.persistence.repository.ReviewRepository;
 import locali.database.persistence.repository.UserRepository;
 import locali.database.persistence.entity.User;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,15 +28,18 @@ public class UserServices {
     private final PlaceRepository placeRepository;
     private final CategoryRepository categoryRepository;
     private final PhotoRepository photoRepository;
+    private final ReviewRepository reviewRepository;
     @Inject
     io.quarkus.security.identity.SecurityIdentity identity;
 
     public UserServices(UserRepository userRepository, PlaceRepository placeRepository,
-                        CategoryRepository categoryRepository, PhotoRepository photoRepository) {
+                        CategoryRepository categoryRepository, PhotoRepository photoRepository,
+                        ReviewRepository reviewRepository) {
         this.userRepository = userRepository;
         this.placeRepository = placeRepository;
         this.categoryRepository = categoryRepository;
         this.photoRepository = photoRepository;
+        this.reviewRepository = reviewRepository;
     }
 
     @Transactional
@@ -74,6 +79,10 @@ public class UserServices {
     public List<Place> searchPlaces(String query) {
         if (query == null || query.isBlank()) return placeRepository.listAll();
         return placeRepository.findByQuery(query.trim());
+    }
+
+    public List<Place> findNearby(double lat, double lon, double radiusKm) {
+        return placeRepository.findNearby(lat, lon, radiusKm);
     }
 
     public User findByUsername(String username) {
@@ -141,7 +150,6 @@ public class UserServices {
     public void addPlaceCategory(int idPlace, int idCategory) {
         Place place = placeRepository.findById(Long.valueOf(idPlace));
         Category category = categoryRepository.findById(Long.valueOf(idCategory));
-
         if (place != null && category != null) {
             if (!place.categories.contains(category)) {
                 place.categories.add(category);
@@ -178,5 +186,65 @@ public class UserServices {
     @Transactional
     public void deletePlace(Integer id) {
         placeRepository.deleteById(Long.valueOf(id));
+    }
+
+    public List<Review> getReviewsByPlace(int idPlace) {
+        return reviewRepository.findByIdPlace(idPlace);
+    }
+
+    public List<Review> getAllReviewsByPlace(int idPlace) {
+        return reviewRepository.findAllByIdPlace(idPlace);
+    }
+
+    public double getAverageRating(int idPlace) {
+        return reviewRepository.getAverageRating(idPlace);
+    }
+
+    public long getReviewCount(int idPlace) {
+        return reviewRepository.countByIdPlace(idPlace);
+    }
+
+    public boolean hasReviewedPlace(int idUser, int idPlace) {
+        return reviewRepository.hasReviewedPlace(idUser, idPlace);
+    }
+
+    @Transactional
+    public String addReview(int idPlace, int idUser, String description, int rating) {
+        if (rating < 1 || rating > 5) return "La valutazione deve essere tra 1 e 5!";
+        if (reviewRepository.hasReviewedPlace(idUser, idPlace)) return "Hai già recensito questo locale!";
+        Review review = new Review();
+        review.setIdPlace(idPlace);
+        review.setIdUser(idUser);
+        review.setDescription(description != null ? description.trim() : "");
+        review.setRating(rating);
+        review.setCreatedAt(LocalDateTime.now());
+        review.setApproved(true);
+        reviewRepository.persist(review);
+        return "SUCCESS";
+    }
+
+    @Transactional
+    public boolean deleteReview(int reviewId, User user) {
+        Review review = reviewRepository.findById((long) reviewId);
+        if (review == null) return false;
+        if (!"admin".equals(user.getRole())) return false;
+        reviewRepository.delete(review);
+        return true;
+    }
+
+    public Map<Integer, Double> getAverageRatingsMap(List<Place> places) {
+        Map<Integer, Double> map = new HashMap<>();
+        for (Place p : places) {
+            map.put(p.getId(), reviewRepository.getAverageRating(p.getId()));
+        }
+        return map;
+    }
+
+    public Map<Integer, Long> getReviewCountsMap(List<Place> places) {
+        Map<Integer, Long> map = new HashMap<>();
+        for (Place p : places) {
+            map.put(p.getId(), reviewRepository.countByIdPlace(p.getId()));
+        }
+        return map;
     }
 }

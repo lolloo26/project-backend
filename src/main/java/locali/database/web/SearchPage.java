@@ -49,6 +49,8 @@ public class SearchPage {
                 .data("user", user)
                 .data("creatorNames", userServices.getMapUserNames())
                 .data("photosMap", photosMap)
+                .data("avgRatingsMap", userServices.getAverageRatingsMap(results))
+                .data("reviewCountsMap", userServices.getReviewCountsMap(results))
                 .data("query", query != null ? query : "")
                 .data("total", results.size());
     }

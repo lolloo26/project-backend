@@ -15,7 +15,6 @@
             flex-direction: column;
         }
 
-        /* NAV */
         nav {
             display: flex;
             align-items: center;
@@ -50,7 +49,6 @@
         }
         .nav-right a.btn-publish:hover { background: #15803d; }
 
-        /* SEARCH BAR */
         .search-bar {
             background: rgba(255,255,255,0.6);
             padding: 20px;
@@ -98,7 +96,6 @@
             box-shadow: 0 2px 8px rgba(42, 143, 196, 0.35);
         }
 
-        /* CONTENT */
         .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
 
         .results-header { margin-bottom: 20px; }
@@ -114,7 +111,6 @@
         .no-results .icon { font-size: 3.5rem; display: block; margin-bottom: 12px; }
         .no-results a { color: #2a8fc4; text-decoration: none; font-weight: 600; }
 
-        /* GRID ORIZZONTALE — card affiancate, a capo automatico */
         .place-grid {
             display: flex;
             flex-wrap: wrap;
@@ -128,22 +124,32 @@
             box-shadow: 0 3px 12px rgba(42, 143, 196, 0.1);
             border: 1px solid rgba(255,255,255,0.8);
             transition: transform 0.2s, box-shadow 0.2s;
-            /* ogni card ha larghezza fissa; se non ci sta, va a capo */
             flex: 0 0 300px;
         }
         .place-card:hover {
             transform: translateY(-3px);
             box-shadow: 0 8px 24px rgba(42, 143, 196, 0.2);
         }
+
         .card-photos {
-            display: flex; gap: 6px; overflow-x: auto;
-            padding-bottom: 4px; margin-bottom: 10px;
+            display: flex; gap: 0; overflow-x: auto; height: 140px;
         }
-        .card-photo-path {
-            display: inline-flex; align-items: center; justify-content: center;
-            width: 80px; height: 60px; background: rgba(42,143,196,0.08);
-            border-radius: 8px; flex-shrink: 0; font-size: 1.6rem;
-            border: 1px solid rgba(42,143,196,0.15);
+        .card-photos img {
+            width: 100%; height: 140px; object-fit: cover; flex-shrink: 0;
+        }
+        .card-photos .single-photo {
+            width: 300px; flex-shrink: 0;
+        }
+        .card-photos .multi-photo {
+            width: 150px; flex-shrink: 0;
+        }
+        .card-photo-placeholder {
+            width: 100%; height: 140px; background: linear-gradient(135deg, rgba(42,143,196,0.08), rgba(42,143,196,0.15));
+            display: flex; align-items: center; justify-content: center; font-size: 2.5rem;
+        }
+        .card-photo-error {
+            width: 150px; height: 140px; background: rgba(42,143,196,0.06);
+            display: flex; align-items: center; justify-content: center; font-size: 1.8rem; flex-shrink: 0;
         }
 
         .card-body { padding: 16px; }
@@ -189,6 +195,11 @@
         }
         .card-detail strong { color: #2a6a8a; }
 
+        .card-rating {
+            font-size: 0.83rem; color: #f59e0b; margin-bottom: 4px;
+        }
+        .card-rating .count { color: #8aacc0; font-size: 0.78rem; }
+
         .card-footer {
             font-size: 0.78rem;
             color: #8aacc0;
@@ -214,13 +225,6 @@
             white-space: nowrap;
         }
         .btn-reviews:hover { background: #1a6fa0; }
-
-        .btn-reviews.disabled {
-            background: rgba(42,143,196,0.25);
-            color: #6a9ab8;
-            cursor: default;
-            pointer-events: none;
-        }
     </style>
 </head>
 <body>
@@ -266,14 +270,20 @@
         <div class="place-grid">
             {#for place in places}
                 <div class="place-card">
+                    {#if photosMap.get(place.id) && !photosMap.get(place.id).isEmpty}
+                        <div class="card-photos">
+                            {#for photo in photosMap.get(place.id)}
+                                <img src="{photo.path}"
+                                     class="{#if photosMap.get(place.id).size == 1}single-photo{#else}multi-photo{/if}"
+                                     alt="Foto locale"
+                                     onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+
+                            {/for}
+                        </div>
+                    {#else}
+                        <div class="card-photo-placeholder">🏠</div>
+                    {/if}
                     <div class="card-body">
-                        {#if photosMap.get(place.id) && !photosMap.get(place.id).isEmpty}
-                            <div class="card-photos">
-                                {#for photo in photosMap.get(place.id)}
-                                    <div class="card-photo-path" title="{photo.path}">🖼️</div>
-                                {/for}
-                            </div>
-                        {/if}
                         <div class="card-header">
                             <h3>{place.name}</h3>
                             {#if user && (user.id == place.iduser || user.role == "admin")}
@@ -284,15 +294,15 @@
                             {/if}
                         </div>
                         <div class="card-detail">{place.address}, {place.city}</div>
+                        {#if reviewCountsMap.get(place.id) > 0}
+                            <div class="card-rating">
+                                ⭐ {avgRatingsMap.get(place.id)}
+                                <span class="count">({reviewCountsMap.get(place.id)} recensioni)</span>
+                            </div>
+                        {/if}
                         <div class="card-footer">
-                            <span>Pubblicato da: {creatorNames.get(place.iduser)}</span>
-                            {#if user && user.id != place.iduser}
-                                <a href="/reviews/{place.id}" class="btn-reviews">⭐ Recensioni</a>
-                            {#else if !user}
-                                <a href="/reviews/{place.id}" class="btn-reviews">⭐ Recensioni</a>
-                            {#else}
-                                <span class="btn-reviews disabled" title="Non puoi recensire il tuo locale">⭐ Recensioni</span>
-                            {/if}
+                            <span>di: {creatorNames.get(place.iduser)}</span>
+                            <a href="/reviews/{place.id}" class="btn-reviews">⭐ Recensioni</a>
                         </div>
                     </div>
                 </div>

@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Locali vicino a me</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #def3fc 0%, #b8e4f7 40%, #cdeef9 100%);
+            display: flex; flex-direction: column;
+        }
+        nav {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 2rem; height: 60px;
+            background: rgba(255,255,255,0.55); backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.7);
+            box-shadow: 0 2px 12px rgba(100,180,230,0.15);
+        }
+        .nav-left { font-size: 0.95rem; color: #2a6a8a; font-weight: 600; }
+        .nav-left a { text-decoration: none; }
+        .nav-left span { color: #1a4f6e; }
+        .nav-right { display: flex; gap: 0.75rem; align-items: center; }
+        .nav-right a {
+            display: inline-block; padding: 7px 20px; background: #2a8fc4;
+            color: #fff; border-radius: 20px; text-decoration: none;
+            font-size: 0.88rem; font-weight: 600; transition: background 0.2s;
+        }
+        .nav-right a:hover { background: #1a6fa0; }
+
+        .container { max-width: 800px; margin: 2rem auto; padding: 0 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; }
+
+        .page-title { font-size: 1.6rem; color: #1a4f6e; font-weight: 700; }
+        .page-subtitle { color: #6a9ab8; font-size: 0.9rem; margin-top: 0.3rem; }
+
+        /* CARD FORM */
+        .form-card {
+            background: rgba(255,255,255,0.9); border-radius: 18px; padding: 1.8rem;
+            box-shadow: 0 4px 20px rgba(42,143,196,0.13); border: 1px solid rgba(255,255,255,0.8);
+        }
+
+        /* TABS */
+        .tabs { display: flex; gap: 0; border-bottom: 2px solid rgba(42,143,196,0.15); margin-bottom: 1.5rem; }
+        .tab-btn {
+            padding: 10px 22px; background: none; border: none; cursor: pointer;
+            font-size: 0.9rem; font-weight: 600; color: #8aacc0;
+            border-bottom: 2px solid transparent; margin-bottom: -2px;
+            transition: color 0.2s, border-color 0.2s;
+        }
+        .tab-btn.active { color: #2a8fc4; border-bottom-color: #2a8fc4; }
+        .tab-btn:hover:not(.active) { color: #2a6a8a; }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* FORM FIELDS */
+        .field { margin-bottom: 1.1rem; }
+        .field label { display: block; font-size: 0.85rem; font-weight: 600; color: #2a6a8a; margin-bottom: 6px; }
+        .field input[type="number"], .field input[type="text"] {
+            width: 100%; padding: 10px 14px;
+            border: 1.5px solid rgba(42,143,196,0.3); border-radius: 10px;
+            font-size: 0.95rem; color: #1a4f6e; outline: none;
+            background: rgba(255,255,255,0.8); transition: border-color 0.2s;
+        }
+        .field input:focus { border-color: #2a8fc4; box-shadow: 0 0 0 3px rgba(42,143,196,0.12); }
+        .coords-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        /* RADIUS CHIPS */
+        .radius-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        .radius-chip { position: relative; }
+        .radius-chip input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+        .radius-chip label {
+            display: inline-block; padding: 7px 18px;
+            border: 1.5px solid rgba(42,143,196,0.35); border-radius: 20px;
+            font-size: 0.85rem; font-weight: 600; color: #2a6a8a; cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+            background: rgba(255,255,255,0.7);
+        }
+        .radius-chip input:checked + label { background: #2a8fc4; border-color: #2a8fc4; color: #fff; }
+        .radius-chip label:hover { border-color: #2a8fc4; background: rgba(42,143,196,0.08); }
+
+        .btn-search {
+            padding: 11px 28px; background: #2a8fc4; color: #fff; border: none;
+            border-radius: 12px; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+            transition: background 0.2s; box-shadow: 0 3px 10px rgba(42,143,196,0.3);
+            margin-top: 0.5rem;
+        }
+        .btn-search:hover { background: #1a6fa0; }
+
+        .btn-geolocate {
+            display: flex; align-items: center; gap: 8px;
+            padding: 11px 22px; background: #7c3aed; color: #fff; border: none;
+            border-radius: 12px; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+            transition: background 0.2s; box-shadow: 0 3px 10px rgba(124,58,237,0.3);
+            margin-bottom: 1rem; width: 100%; justify-content: center;
+        }
+        .btn-geolocate:hover { background: #6d28d9; }
+        .btn-geolocate:disabled { background: #a78bfa; cursor: not-allowed; }
+
+        .geo-status {
+            font-size: 0.83rem; padding: 8px 12px; border-radius: 8px; margin-bottom: 1rem;
+            display: none;
+        }
+        .geo-status.loading { background: rgba(124,58,237,0.08); color: #6d28d9; display: block; }
+        .geo-status.success { background: rgba(22,163,74,0.08); color: #166534; display: block; }
+        .geo-status.error { background: rgba(220,38,38,0.08); color: #dc2626; display: block; }
+
+        .coords-display {
+            background: rgba(42,143,196,0.06); border: 1px solid rgba(42,143,196,0.2);
+            border-radius: 10px; padding: 10px 14px; font-size: 0.85rem; color: #2a6a8a;
+            margin-bottom: 1rem; display: none; font-family: monospace;
+        }
+        .coords-display.visible { display: block; }
+
+        /* ERROR */
+        .error-msg {
+            background: rgba(220,38,38,0.08); border: 1px solid rgba(220,38,38,0.25);
+            color: #dc2626; border-radius: 10px; padding: 12px 16px; font-size: 0.88rem;
+        }
+
+        /* RESULTS */
+        .results-header { color: #1a4f6e; font-size: 1rem; font-weight: 600; }
+        .results-header span { color: #2a8fc4; }
+
+        .place-grid { display: flex; flex-wrap: wrap; gap: 16px; }
+        .place-card {
+            background: rgba(255,255,255,0.88); border-radius: 14px; overflow: hidden;
+            box-shadow: 0 3px 12px rgba(42,143,196,0.1); border: 1px solid rgba(255,255,255,0.8);
+            transition: transform 0.2s, box-shadow 0.2s; flex: 0 0 340px;
+        }
+        .place-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(42,143,196,0.2); }
+
+        .card-photos { display: flex; height: 130px; overflow: hidden; }
+        .card-photos img { width: 100%; object-fit: cover; }
+        .card-photo-placeholder {
+            width: 100%; height: 130px; background: linear-gradient(135deg, rgba(42,143,196,0.08), rgba(42,143,196,0.15));
+            display: flex; align-items: center; justify-content: center; font-size: 2.5rem;
+        }
+
+        .card-body { padding: 14px; }
+        .card-name { font-size: 1.05rem; font-weight: 700; color: #1a4f6e; margin-bottom: 4px; }
+        .card-address { font-size: 0.83rem; color: #5a8aa8; margin-bottom: 6px; }
+        .card-rating { font-size: 0.82rem; color: #f59e0b; }
+        .card-rating .count { color: #8aacc0; }
+        .card-footer {
+            display: flex; justify-content: space-between; align-items: center;
+            border-top: 1px solid rgba(42,143,196,0.12); padding-top: 10px; margin-top: 8px;
+            font-size: 0.78rem; color: #8aacc0;
+        }
+        .btn-reviews {
+            display: inline-block; padding: 5px 14px; background: #2a8fc4;
+            color: #fff; border-radius: 20px; text-decoration: none;
+            font-size: 0.78rem; font-weight: 600; transition: background 0.2s;
+        }
+        .btn-reviews:hover { background: #1a6fa0; }
+
+        .no-results { text-align: center; color: #8aacc0; padding: 2rem; font-size: 0.95rem; }
+        .no-results .icon { font-size: 3rem; display: block; margin-bottom: 8px; }
+
+        .divider { border: none; border-top: 1px solid rgba(42,143,196,0.15); }
+    </style>
+</head>
+<body>
+<nav>
+    <div class="nav-left">
+        <a href="/">🏠</a>
+        {#if username} Ciao, <span>{username}</span> {/if}
+    </div>
+    <div class="nav-right">
+        <a href="/search">🔍 Cerca</a>
+        {#if user}
+            <a href="/logout">Esci</a>
+        {#else}
+            <a href="/login">Login</a>
+        {/if}
+    </div>
+</nav>
+
+<div class="container">
+
+    <div>
+        <div class="page-title">Locali vicino a me</div>
+        <div class="page-subtitle">Trova locali nelle vicinanze scegliendo il raggio di distanza</div>
+    </div>
+
+    <div class="form-card">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('manual')">Inserisci coordinate</button>
+            <button class="tab-btn" onclick="switchTab('auto')">Usa la mia posizione</button>
+        </div>
+
+        <div id="tab-manual" class="tab-panel active">
+            <form action="/nearby" method="GET" id="form-manual">
+                <div class="coords-row">
+                    <div class="field">
+                        <label for="lat">Latitudine</label>
+                        <input type="number" id="lat" name="lat" step="any" placeholder="es. 44.6471"
+                               value="{#if searched && lat}{lat}{/if}" required>
+                    </div>
+                    <div class="field">
+                        <label for="lon">Longitudine</label>
+                        <input type="number" id="lon" name="lon" step="any" placeholder="es. 10.9252"
+                               value="{#if searched && lon}{lon}{/if}" required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Raggio di ricerca</label>
+                    <div class="radius-group">
+                        <div class="radius-chip">
+                            <input type="radio" id="r2" name="radius" value="2" {#if radius == 2.0}checked{/if}>
+                            <label for="r2">2 km</label>
+                        </div>
+                        <div class="radius-chip">
+                            <input type="radio" id="r5" name="radius" value="5" {#if radius == 5.0}checked{/if}>
+                            <label for="r5">5 km</label>
+                        </div>
+                        <div class="radius-chip">
+                            <input type="radio" id="r10" name="radius" value="10" {#if radius == 10.0}checked{/if}>
+                            <label for="r10">10 km</label>
+                        </div>
+                        <div class="radius-chip">
+                            <input type="radio" id="r15" name="radius" value="15" {#if radius == 15.0}checked{/if}>
+                            <label for="r15">15 km</label>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn-search">🔍 Cerca locali</button>
+            </form>
+        </div>
+
+        <div id="tab-auto" class="tab-panel">
+            <button class="btn-geolocate" id="btn-geolocate" onclick="getLocation()">
+                🛰️ Rileva la mia posizione
+            </button>
+            <div class="geo-status" id="geo-status"></div>
+            <div class="coords-display" id="coords-display"></div>
+
+            <form action="/nearby" method="GET" id="form-auto" style="display:none">
+                <input type="hidden" id="auto-lat" name="lat">
+                <input type="hidden" id="auto-lon" name="lon">
+                <div class="field">
+                    <label>Raggio di ricerca</label>
+                    <div class="radius-group">
+                        <div class="radius-chip">
+                            <input type="radio" id="ar2" name="radius" value="2" checked>
+                            <label for="ar2">2 km</label>
+                        </div>
+                        <div class="radius-chip">
+                            <input type="radio" id="ar5" name="radius" value="5">
+                            <label for="ar5">5 km</label>
+                        </div>
+                        <div class="radius-chip">
+                            <input type="radio" id="ar10" name="radius" value="10">
+                            <label for="ar10">10 km</label>
+                        </div>
+                        <div class="radius-chip">
+                            <input type="radio" id="ar15" name="radius" value="15">
+                            <label for="ar15">15 km</label>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn-search">🔍 Cerca locali vicino a me</button>
+            </form>
+        </div>
+    </div>
+
+    {#if error && error.length > 0}
+        <div class="error-msg">{error}</div>
+    {/if}
+
+    {#if searched}
+        <hr class="divider">
+        {#if results.isEmpty}
+            <div class="no-results">
+                <span class="icon">🔍</span>
+                <p>Nessun locale trovato nel raggio di <strong>{radius} km</strong> dalle coordinate inserite.</p>
+                <p style="margin-top:6px;font-size:0.82rem;">Assicurati che i locali abbiano le coordinate salvate.</p>
+            </div>
+        {#else}
+            <div class="results-header">
+                Trovati <span>{results.size()}</span> locali nel raggio di <span>{radius} km</span>
+            </div>
+            <div class="place-grid">
+                {#for place in results}
+                    <div class="place-card">
+                        {#if photosMap.get(place.id) && !photosMap.get(place.id).isEmpty}
+                            <div class="card-photos">
+                                <img src="{photosMap.get(place.id).get(0).path}" alt="Foto"
+                                     onerror="this.parentElement.innerHTML='<div style=\'width:100%;height:130px;background:rgba(42,143,196,0.1);display:flex;align-items:center;justify-content:center;font-size:2.5rem\'>🏠</div>'">
+                            </div>
+                        {#else}
+                            <div class="card-photo-placeholder">🏠</div>
+                        {/if}
+                        <div class="card-body">
+                            <div class="card-name">{place.name}</div>
+                            <div class="card-address">{place.address}, {place.city}</div>
+                            {#if reviewCountsMap.get(place.id) > 0}
+                                <div class="card-rating">
+                                    ⭐ {avgRatingsMap.get(place.id)}
+                                    <span class="count">({reviewCountsMap.get(place.id)} recensioni)</span>
+                                </div>
+                            {/if}
+                            <div class="card-footer">
+                                <span>di: {creatorNames.get(place.iduser)}</span>
+                                <a href="/reviews/{place.id}" class="btn-reviews">⭐ Recensioni</a>
+                            </div>
+                        </div>
+                    </div>
+                {/for}
+            </div>
+        {/if}
+    {/if}
+
+</div>
+
+<script>
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach((b, i) => {
+            b.classList.toggle('active', (i === 0 && tab === 'manual') || (i === 1 && tab === 'auto'));
+        });
+        document.getElementById('tab-manual').classList.toggle('active', tab === 'manual');
+        document.getElementById('tab-auto').classList.toggle('active', tab === 'auto');
+    }
+
+    function getLocation() {
+        const btn = document.getElementById('btn-geolocate');
+        const status = document.getElementById('geo-status');
+        const display = document.getElementById('coords-display');
+        const form = document.getElementById('form-auto');
+
+        if (!navigator.geolocation) {
+            status.className = 'geo-status error';
+            status.textContent = 'Il tuo browser non supporta la geolocalizzazione.';
+            return;
+        }
+
+        btn.disabled = true;
+        status.className = 'geo-status loading';
+        status.textContent = 'Rilevamento posizione in corso…';
+        display.classList.remove('visible');
+        form.style.display = 'none';
+
+        navigator.geolocation.getCurrentPosition(
+            function(pos) {
+                const lat = pos.coords.latitude.toFixed(6);
+                const lon = pos.coords.longitude.toFixed(6);
+
+                document.getElementById('auto-lat').value = lat;
+                document.getElementById('auto-lon').value = lon;
+
+                status.className = 'geo-status success';
+                status.textContent = 'Posizione rilevata con successo!';
+                display.textContent = 'Lat: ' + lat + '  |  Lon: ' + lon;
+                display.classList.add('visible');
+                form.style.display = 'block';
+                btn.disabled = false;
+            },
+            function(err) {
+                let msg = 'Impossibile rilevare la posizione.';
+                if (err.code === 1) msg = 'Permesso negato. Consenti l\'accesso alla posizione nel browser.';
+                else if (err.code === 2) msg = 'Posizione non disponibile. Riprova.';
+                else if (err.code === 3) msg = 'Timeout. Riprova.';
+                status.className = 'geo-status error';
+                status.textContent = msg;
+                btn.disabled = false;
+            },
+            { timeout: 10000, maximumAge: 60000 }
+        );
+    }
+
+
+    window.addEventListener('DOMContentLoaded', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('lat')) {
+            // già nel tab manuale, ok
+        }
+        // default: primo radio selezionato se nessuno è checked
+        const radios = document.querySelectorAll('#tab-manual input[type="radio"]');
+        const anyChecked = Array.from(radios).some(r => r.checked);
+        if (!anyChecked) radios[0].checked = true;
+    });
+</script>
+</body>
+</html>

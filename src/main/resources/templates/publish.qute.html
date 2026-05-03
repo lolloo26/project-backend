@@ -59,16 +59,29 @@
         }
         .cat-chip input:checked + label { background: #2a8fc4; border-color: #2a8fc4; color: #fff; }
         .cat-chip label:hover { border-color: #2a8fc4; background: rgba(42,143,196,0.08); }
-        .photo-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
-        .photo-row { display: flex; gap: 8px; align-items: center; }
-        .photo-row input {
+        .photo-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+        .photo-row { display: flex; flex-direction: column; gap: 6px; }
+        .photo-row-inputs { display: flex; gap: 8px; align-items: center; }
+        .photo-row input[type="text"] {
             flex: 1; padding: 10px 14px; border: 1.5px solid rgba(42,143,196,0.3);
             border-radius: 10px; font-size: 0.95rem; color: #1a4f6e; outline: none;
-            background: rgba(255,255,255,0.8);
+            background: rgba(255,255,255,0.8); transition: border-color 0.2s;
         }
+        .photo-row input[type="text"]:focus { border-color: #2a8fc4; }
+        .photo-preview {
+            width: 100%; height: 120px; border-radius: 10px; object-fit: cover;
+            border: 1.5px solid rgba(42,143,196,0.2); display: none;
+        }
+        .photo-preview.visible { display: block; }
+        .photo-preview-placeholder {
+            display: none; width: 100%; height: 60px; background: rgba(42,143,196,0.05);
+            border: 1.5px dashed rgba(42,143,196,0.2); border-radius: 10px;
+            align-items: center; justify-content: center; color: #dc2626; font-size: 0.8rem;
+        }
+        .photo-preview-placeholder.visible { display: flex; }
         .btn-remove-photo {
             background: none; border: none; cursor: pointer; font-size: 1.2rem;
-            color: #dc2626; padding: 2px 6px; border-radius: 6px;
+            color: #dc2626; padding: 2px 6px; border-radius: 6px; flex-shrink: 0;
         }
         .btn-add-photo {
             background: none; border: 1.5px dashed rgba(42,143,196,0.45);
@@ -91,6 +104,7 @@
         .btn-submit:hover { background: #15803d; transform: translateY(-1px); }
         .back-link { display: block; text-align: center; margin-top: 1rem; font-size: 0.88rem; color: #6a9ab8; text-decoration: none; }
         .back-link:hover { color: #2a8fc4; }
+        .photo-hint { font-size: 0.78rem; color: #8aacc0; margin-top: 4px; }
     </style>
 </head>
 <body>
@@ -145,10 +159,15 @@
             </div>
             <hr class="divider">
             <div class="field">
-                <p class="section-title">📷 Foto (percorsi, anche più di una)</p>
+                <p class="section-title">📷 Foto (URL o percorso, anche più di una)</p>
+                <p class="photo-hint">Inserisci un URL completo (es. https://esempio.com/foto.jpg) oppure un percorso del server (es. /images/locale.jpg)</p>
                 <div class="photo-list" id="photoList">
                     <div class="photo-row">
-                        <input type="text" name="photos" placeholder="es. /images/locale.jpg">
+                        <div class="photo-row-inputs">
+                            <input type="text" name="photos" placeholder="https://esempio.com/foto.jpg" oninput="previewPhoto(this)">
+                        </div>
+                        <img class="photo-preview" alt="Anteprima foto">
+                        <div class="photo-preview-placeholder">⚠️ Immagine non raggiungibile</div>
                     </div>
                 </div>
                 <button type="button" class="btn-add-photo" onclick="addPhoto()">＋ Aggiungi altra foto</button>
@@ -159,13 +178,478 @@
     </div>
 </main>
 <script>
+    function previewPhoto(input) {
+        const row = input.closest('.photo-row');
+        const img = row.querySelector('.photo-preview');
+        const placeholder = row.querySelector('.photo-preview-placeholder');
+        const url = input.value.trim();
+
+        if (!url) {
+            img.classList.remove('visible');
+            placeholder.classList.remove('visible');
+            return;
+        }
+
+        img.onload = function() {
+            img.classList.add('visible');
+            placeholder.classList.remove('visible');
+        };
+        img.onerror = function() {
+            img.classList.remove('visible');
+            placeholder.classList.add('visible');
+        };
+        img.src = url;
+    }
+
     function addPhoto() {
         const list = document.getElementById('photoList');
         const row = document.createElement('div');
         row.className = 'photo-row';
         row.innerHTML = `
-            <input type="text" name="photos" placeholder="es. /images/altra_foto.jpg">
-            <button type="button" class="btn-remove-photo" onclick="this.parentElement.remove()">✕</button>
+            <div class="photo-row-inputs">
+                <input type="text" name="photos" placeholder="https://esempio.com/foto.jpg" oninput="previewPhoto(this)">
+                <button type="button" class="btn-remove-photo" onclick="this.closest('.photo-row').remove()">✕</button>
+            </div>
+            <img class="photo-preview" alt="Anteprima foto">
+            <div class="photo-preview-placeholder">⚠️ Immagine non raggiungibile</div>
+        `;
+        list.appendChild(row);
+    }
+</script>
+</body>
+</html><!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aggiungi locale — Locali</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #def3fc 0%, #b8e4f7 40%, #cdeef9 100%);
+            display: flex; flex-direction: column;
+        }
+        nav {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 2rem; height: 60px;
+            background: rgba(255,255,255,0.55); backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.7);
+            box-shadow: 0 2px 12px rgba(100,180,230,0.15);
+        }
+        .nav-left { font-size: 0.95rem; color: #2a6a8a; font-weight: 600; }
+        .nav-left a { text-decoration: none; }
+        .nav-left span { color: #1a4f6e; }
+        .nav-right a {
+            display: inline-block; padding: 7px 20px; background: #2a8fc4;
+            color: #fff; border-radius: 20px; text-decoration: none;
+            font-size: 0.88rem; font-weight: 600; transition: background 0.2s;
+        }
+        .nav-right a:hover { background: #1a6fa0; }
+        main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 2rem; }
+        .form-card {
+            background: rgba(255,255,255,0.9); border-radius: 18px; padding: 2.5rem;
+            width: 100%; max-width: 560px;
+            box-shadow: 0 8px 32px rgba(42,143,196,0.15); border: 1px solid rgba(255,255,255,0.8);
+        }
+        .form-card h1 { font-size: 1.5rem; color: #1a4f6e; margin-bottom: 0.4rem; }
+        .form-card .subtitle { color: #6a9ab8; font-size: 0.9rem; margin-bottom: 1.8rem; }
+        .field { margin-bottom: 1.2rem; }
+        .field label { display: block; font-size: 0.85rem; font-weight: 600; color: #2a6a8a; margin-bottom: 6px; }
+        .field input[type="text"], .field input[type="number"] {
+            width: 100%; padding: 10px 14px;
+            border: 1.5px solid rgba(42,143,196,0.3); border-radius: 10px;
+            font-size: 0.95rem; color: #1a4f6e; outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s; background: rgba(255,255,255,0.8);
+        }
+        .field input:focus { border-color: #2a8fc4; box-shadow: 0 0 0 3px rgba(42,143,196,0.12); }
+        .coords-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .section-title { font-size: 0.85rem; font-weight: 600; color: #2a6a8a; margin-bottom: 8px; }
+        .categories-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+        .cat-chip { position: relative; }
+        .cat-chip input[type="checkbox"] { position: absolute; opacity: 0; width: 0; height: 0; }
+        .cat-chip label {
+            display: inline-block; padding: 6px 14px;
+            border: 1.5px solid rgba(42,143,196,0.35); border-radius: 20px;
+            font-size: 0.83rem; font-weight: 600; color: #2a6a8a; cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+            background: rgba(255,255,255,0.7); user-select: none;
+        }
+        .cat-chip input:checked + label { background: #2a8fc4; border-color: #2a8fc4; color: #fff; }
+        .cat-chip label:hover { border-color: #2a8fc4; background: rgba(42,143,196,0.08); }
+        .photo-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+        .photo-row { display: flex; flex-direction: column; gap: 6px; }
+        .photo-row-inputs { display: flex; gap: 8px; align-items: center; }
+        .photo-row input[type="text"] {
+            flex: 1; padding: 10px 14px; border: 1.5px solid rgba(42,143,196,0.3);
+            border-radius: 10px; font-size: 0.95rem; color: #1a4f6e; outline: none;
+            background: rgba(255,255,255,0.8); transition: border-color 0.2s;
+        }
+        .photo-row input[type="text"]:focus { border-color: #2a8fc4; }
+        .photo-preview {
+            width: 100%; height: 120px; border-radius: 10px; object-fit: cover;
+            border: 1.5px solid rgba(42,143,196,0.2); display: none;
+        }
+        .photo-preview.visible { display: block; }
+        .photo-preview-placeholder {
+            display: none; width: 100%; height: 60px; background: rgba(42,143,196,0.05);
+            border: 1.5px dashed rgba(42,143,196,0.2); border-radius: 10px;
+            align-items: center; justify-content: center; color: #dc2626; font-size: 0.8rem;
+        }
+        .photo-preview-placeholder.visible { display: flex; }
+        .btn-remove-photo {
+            background: none; border: none; cursor: pointer; font-size: 1.2rem;
+            color: #dc2626; padding: 2px 6px; border-radius: 6px; flex-shrink: 0;
+        }
+        .btn-add-photo {
+            background: none; border: 1.5px dashed rgba(42,143,196,0.45);
+            color: #2a8fc4; font-size: 0.85rem; font-weight: 600;
+            padding: 7px 16px; border-radius: 10px; cursor: pointer; transition: background 0.15s;
+        }
+        .btn-add-photo:hover { background: rgba(42,143,196,0.07); }
+        .divider { border: none; border-top: 1px solid rgba(42,143,196,0.15); margin: 1.4rem 0; }
+        .error-msg {
+            background: rgba(220,38,38,0.08); border: 1px solid rgba(220,38,38,0.25);
+            color: #dc2626; border-radius: 8px; padding: 10px 14px;
+            font-size: 0.88rem; margin-bottom: 1.2rem;
+        }
+        .btn-submit {
+            width: 100%; padding: 12px; background: #16a34a; color: #fff; border: none;
+            border-radius: 12px; font-size: 1rem; font-weight: 600; cursor: pointer;
+            transition: background 0.2s, transform 0.15s; box-shadow: 0 3px 10px rgba(22,163,74,0.3);
+            margin-top: 0.5rem;
+        }
+        .btn-submit:hover { background: #15803d; transform: translateY(-1px); }
+        .back-link { display: block; text-align: center; margin-top: 1rem; font-size: 0.88rem; color: #6a9ab8; text-decoration: none; }
+        .back-link:hover { color: #2a8fc4; }
+        .photo-hint { font-size: 0.78rem; color: #8aacc0; margin-top: 4px; }
+    </style>
+</head>
+<body>
+<nav>
+    <div class="nav-left">
+        <a href="/">🏠</a>
+        {#if username} Ciao, <span>{username}</span> {/if}
+    </div>
+    <div class="nav-right"><a href="/logout">Esci</a></div>
+</nav>
+<main>
+    <div class="form-card">
+        <h1>Aggiungi un locale</h1>
+        <p class="subtitle">Compila i campi per pubblicare un nuovo locale</p>
+        {#if msg && msg.length > 0}<div class="error-msg">{msg}</div>{/if}
+        <form action="/publish" method="POST">
+            <div class="field">
+                <label for="name">Nome del locale *</label>
+                <input type="text" id="name" name="name" required placeholder="es. Pizzeria Da Michele">
+            </div>
+            <div class="field">
+                <label for="address">Indirizzo *</label>
+                <input type="text" id="address" name="address" required placeholder="es. Via Roma, 1">
+            </div>
+            <div class="field">
+                <label for="city">Città *</label>
+                <input type="text" id="city" name="city" required placeholder="es. Milano">
+            </div>
+            <hr class="divider">
+            <p class="section-title">📍 Coordinate (opzionali)</p>
+            <div class="coords-row">
+                <div class="field">
+                    <label for="latitude">Latitudine</label>
+                    <input type="number" id="latitude" name="latitude" step="any" placeholder="es. 45.4642">
+                </div>
+                <div class="field">
+                    <label for="longitude">Longitudine</label>
+                    <input type="number" id="longitude" name="longitude" step="any" placeholder="es. 9.1900">
+                </div>
+            </div>
+            <hr class="divider">
+            <div class="field">
+                <p class="section-title">🏷️ Categorie (seleziona una o più)</p>
+                <div class="categories-grid">
+                    {#for categoria in categories}
+                        <div class="cat-chip">
+                            <input type="checkbox" id="cat_{categoria.id}" name="categories" value="{categoria.id}">
+                            <label for="cat_{categoria.id}">{categoria.name}</label>
+                        </div>
+                    {/for}
+                </div>
+            </div>
+            <hr class="divider">
+            <div class="field">
+                <p class="section-title">📷 Foto (URL o percorso, anche più di una)</p>
+                <p class="photo-hint">Inserisci un URL completo (es. https://esempio.com/foto.jpg) oppure un percorso del server (es. /images/locale.jpg)</p>
+                <div class="photo-list" id="photoList">
+                    <div class="photo-row">
+                        <div class="photo-row-inputs">
+                            <input type="text" name="photos" placeholder="https://esempio.com/foto.jpg" oninput="previewPhoto(this)">
+                        </div>
+                        <img class="photo-preview" alt="Anteprima foto">
+                        <div class="photo-preview-placeholder">⚠️ Immagine non raggiungibile</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-add-photo" onclick="addPhoto()">＋ Aggiungi altra foto</button>
+            </div>
+            <button type="submit" class="btn-submit">Pubblica locale</button>
+        </form>
+        <a href="/" class="back-link">← Torna alla home</a>
+    </div>
+</main>
+<script>
+    function previewPhoto(input) {
+        const row = input.closest('.photo-row');
+        const img = row.querySelector('.photo-preview');
+        const placeholder = row.querySelector('.photo-preview-placeholder');
+        const url = input.value.trim();
+
+        if (!url) {
+            img.classList.remove('visible');
+            placeholder.classList.remove('visible');
+            return;
+        }
+
+        img.onload = function() {
+            img.classList.add('visible');
+            placeholder.classList.remove('visible');
+        };
+        img.onerror = function() {
+            img.classList.remove('visible');
+            placeholder.classList.add('visible');
+        };
+        img.src = url;
+    }
+
+    function addPhoto() {
+        const list = document.getElementById('photoList');
+        const row = document.createElement('div');
+        row.className = 'photo-row';
+        row.innerHTML = `
+            <div class="photo-row-inputs">
+                <input type="text" name="photos" placeholder="https://esempio.com/foto.jpg" oninput="previewPhoto(this)">
+                <button type="button" class="btn-remove-photo" onclick="this.closest('.photo-row').remove()">✕</button>
+            </div>
+            <img class="photo-preview" alt="Anteprima foto">
+            <div class="photo-preview-placeholder">⚠️ Immagine non raggiungibile</div>
+        `;
+        list.appendChild(row);
+    }
+</script>
+</body>
+</html><!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aggiungi locale — Locali</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #def3fc 0%, #b8e4f7 40%, #cdeef9 100%);
+            display: flex; flex-direction: column;
+        }
+        nav {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 2rem; height: 60px;
+            background: rgba(255,255,255,0.55); backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.7);
+            box-shadow: 0 2px 12px rgba(100,180,230,0.15);
+        }
+        .nav-left { font-size: 0.95rem; color: #2a6a8a; font-weight: 600; }
+        .nav-left a { text-decoration: none; }
+        .nav-left span { color: #1a4f6e; }
+        .nav-right a {
+            display: inline-block; padding: 7px 20px; background: #2a8fc4;
+            color: #fff; border-radius: 20px; text-decoration: none;
+            font-size: 0.88rem; font-weight: 600; transition: background 0.2s;
+        }
+        .nav-right a:hover { background: #1a6fa0; }
+        main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 2rem; }
+        .form-card {
+            background: rgba(255,255,255,0.9); border-radius: 18px; padding: 2.5rem;
+            width: 100%; max-width: 560px;
+            box-shadow: 0 8px 32px rgba(42,143,196,0.15); border: 1px solid rgba(255,255,255,0.8);
+        }
+        .form-card h1 { font-size: 1.5rem; color: #1a4f6e; margin-bottom: 0.4rem; }
+        .form-card .subtitle { color: #6a9ab8; font-size: 0.9rem; margin-bottom: 1.8rem; }
+        .field { margin-bottom: 1.2rem; }
+        .field label { display: block; font-size: 0.85rem; font-weight: 600; color: #2a6a8a; margin-bottom: 6px; }
+        .field input[type="text"], .field input[type="number"] {
+            width: 100%; padding: 10px 14px;
+            border: 1.5px solid rgba(42,143,196,0.3); border-radius: 10px;
+            font-size: 0.95rem; color: #1a4f6e; outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s; background: rgba(255,255,255,0.8);
+        }
+        .field input:focus { border-color: #2a8fc4; box-shadow: 0 0 0 3px rgba(42,143,196,0.12); }
+        .coords-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .section-title { font-size: 0.85rem; font-weight: 600; color: #2a6a8a; margin-bottom: 8px; }
+        .categories-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+        .cat-chip { position: relative; }
+        .cat-chip input[type="checkbox"] { position: absolute; opacity: 0; width: 0; height: 0; }
+        .cat-chip label {
+            display: inline-block; padding: 6px 14px;
+            border: 1.5px solid rgba(42,143,196,0.35); border-radius: 20px;
+            font-size: 0.83rem; font-weight: 600; color: #2a6a8a; cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+            background: rgba(255,255,255,0.7); user-select: none;
+        }
+        .cat-chip input:checked + label { background: #2a8fc4; border-color: #2a8fc4; color: #fff; }
+        .cat-chip label:hover { border-color: #2a8fc4; background: rgba(42,143,196,0.08); }
+        .photo-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+        .photo-row { display: flex; flex-direction: column; gap: 6px; }
+        .photo-row-inputs { display: flex; gap: 8px; align-items: center; }
+        .photo-row input[type="text"] {
+            flex: 1; padding: 10px 14px; border: 1.5px solid rgba(42,143,196,0.3);
+            border-radius: 10px; font-size: 0.95rem; color: #1a4f6e; outline: none;
+            background: rgba(255,255,255,0.8); transition: border-color 0.2s;
+        }
+        .photo-row input[type="text"]:focus { border-color: #2a8fc4; }
+        .photo-preview {
+            width: 100%; height: 120px; border-radius: 10px; object-fit: cover;
+            border: 1.5px solid rgba(42,143,196,0.2); display: none;
+        }
+        .photo-preview.visible { display: block; }
+        .photo-preview-placeholder {
+            display: none; width: 100%; height: 60px; background: rgba(42,143,196,0.05);
+            border: 1.5px dashed rgba(42,143,196,0.2); border-radius: 10px;
+            align-items: center; justify-content: center; color: #dc2626; font-size: 0.8rem;
+        }
+        .photo-preview-placeholder.visible { display: flex; }
+        .btn-remove-photo {
+            background: none; border: none; cursor: pointer; font-size: 1.2rem;
+            color: #dc2626; padding: 2px 6px; border-radius: 6px; flex-shrink: 0;
+        }
+        .btn-add-photo {
+            background: none; border: 1.5px dashed rgba(42,143,196,0.45);
+            color: #2a8fc4; font-size: 0.85rem; font-weight: 600;
+            padding: 7px 16px; border-radius: 10px; cursor: pointer; transition: background 0.15s;
+        }
+        .btn-add-photo:hover { background: rgba(42,143,196,0.07); }
+        .divider { border: none; border-top: 1px solid rgba(42,143,196,0.15); margin: 1.4rem 0; }
+        .error-msg {
+            background: rgba(220,38,38,0.08); border: 1px solid rgba(220,38,38,0.25);
+            color: #dc2626; border-radius: 8px; padding: 10px 14px;
+            font-size: 0.88rem; margin-bottom: 1.2rem;
+        }
+        .btn-submit {
+            width: 100%; padding: 12px; background: #16a34a; color: #fff; border: none;
+            border-radius: 12px; font-size: 1rem; font-weight: 600; cursor: pointer;
+            transition: background 0.2s, transform 0.15s; box-shadow: 0 3px 10px rgba(22,163,74,0.3);
+            margin-top: 0.5rem;
+        }
+        .btn-submit:hover { background: #15803d; transform: translateY(-1px); }
+        .back-link { display: block; text-align: center; margin-top: 1rem; font-size: 0.88rem; color: #6a9ab8; text-decoration: none; }
+        .back-link:hover { color: #2a8fc4; }
+        .photo-hint { font-size: 0.78rem; color: #8aacc0; margin-top: 4px; }
+    </style>
+</head>
+<body>
+<nav>
+    <div class="nav-left">
+        <a href="/">🏠</a>
+        {#if username} Ciao, <span>{username}</span> {/if}
+    </div>
+    <div class="nav-right"><a href="/logout">Esci</a></div>
+</nav>
+<main>
+    <div class="form-card">
+        <h1>Aggiungi un locale</h1>
+        <p class="subtitle">Compila i campi per pubblicare un nuovo locale</p>
+        {#if msg && msg.length > 0}<div class="error-msg">{msg}</div>{/if}
+        <form action="/publish" method="POST">
+            <div class="field">
+                <label for="name">Nome del locale *</label>
+                <input type="text" id="name" name="name" required >
+            </div>
+            <div class="field">
+                <label for="address">Indirizzo *</label>
+                <input type="text" id="address" name="address" required >
+            </div>
+            <div class="field">
+                <label for="city">Città *</label>
+                <input type="text" id="city" name="city" required >
+            </div>
+            <hr class="divider">
+            <p class="section-title">Coordinate (opzionali)</p>
+            <div class="coords-row">
+                <div class="field">
+                    <label for="latitude">Latitudine</label>
+                    <input type="number" id="latitude" name="latitude" step="any" >
+                </div>
+                <div class="field">
+                    <label for="longitude">Longitudine</label>
+                    <input type="number" id="longitude" name="longitude" step="any" >
+                </div>
+            </div>
+            <hr class="divider">
+            <div class="field">
+                <p class="section-title">Categorie (seleziona una o più)</p>
+                <div class="categories-grid">
+                    {#for categoria in categories}
+                        <div class="cat-chip">
+                            <input type="checkbox" id="cat_{categoria.id}" name="categories" value="{categoria.id}">
+                            <label for="cat_{categoria.id}">{categoria.name}</label>
+                        </div>
+                    {/for}
+                </div>
+            </div>
+            <hr class="divider">
+            <div class="field">
+                <p class="section-title">Foto (URL o percorso, anche più di una)</p>
+                <p class="photo-hint">Inserisci un URL completo (es. https://esempio.com/foto.jpg) oppure un percorso del server (es. /images/locale.jpg)</p>
+                <div class="photo-list" id="photoList">
+                    <div class="photo-row">
+                        <div class="photo-row-inputs">
+                            <input type="text" name="photos" placeholder="https://esempio.com/foto.jpg" oninput="previewPhoto(this)">
+                        </div>
+                        <img class="photo-preview" alt="Anteprima foto">
+                        <div class="photo-preview-placeholder">Immagine non raggiungibile</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-add-photo" onclick="addPhoto()">＋ Aggiungi altra foto</button>
+            </div>
+            <button type="submit" class="btn-submit">Pubblica locale</button>
+        </form>
+        <a href="/" class="back-link">← Torna alla home</a>
+    </div>
+</main>
+<script>
+    function previewPhoto(input) {
+        const row = input.closest('.photo-row');
+        const img = row.querySelector('.photo-preview');
+        const placeholder = row.querySelector('.photo-preview-placeholder');
+        const url = input.value.trim();
+
+        if (!url) {
+            img.classList.remove('visible');
+            placeholder.classList.remove('visible');
+            return;
+        }
+
+        img.onload = function() {
+            img.classList.add('visible');
+            placeholder.classList.remove('visible');
+        };
+        img.onerror = function() {
+            img.classList.remove('visible');
+            placeholder.classList.add('visible');
+        };
+        img.src = url;
+    }
+
+    function addPhoto() {
+        const list = document.getElementById('photoList');
+        const row = document.createElement('div');
+        row.className = 'photo-row';
+        row.innerHTML = `
+            <div class="photo-row-inputs">
+                <input type="text" name="photos" placeholder="https://esempio.com/foto.jpg" oninput="previewPhoto(this)">
+                <button type="button" class="btn-remove-photo" onclick="this.closest('.photo-row').remove()">✕</button>
+            </div>
+            <img class="photo-preview" alt="Anteprima foto">
+            <div class="photo-preview-placeholder">Immagine non raggiungibile</div>
         `;
         list.appendChild(row);
     }

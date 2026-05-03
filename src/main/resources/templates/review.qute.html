@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recensioni — {place.name}</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #def3fc 0%, #b8e4f7 40%, #cdeef9 100%);
+            display: flex; flex-direction: column;
+        }
+        nav {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 2rem; height: 60px;
+            background: rgba(255,255,255,0.55); backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.7);
+            box-shadow: 0 2px 12px rgba(100,180,230,0.15);
+        }
+        .nav-left { font-size: 0.95rem; color: #2a6a8a; font-weight: 600; }
+        .nav-left a { text-decoration: none; }
+        .nav-left span { color: #1a4f6e; }
+        .nav-right a {
+            display: inline-block; padding: 7px 20px; background: #2a8fc4;
+            color: #fff; border-radius: 20px; text-decoration: none;
+            font-size: 0.88rem; font-weight: 600; transition: background 0.2s;
+        }
+        .nav-right a:hover { background: #1a6fa0; }
+
+        .container { max-width: 760px; margin: 2rem auto; padding: 0 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; }
+
+        /* PLACE INFO CARD */
+        .place-info {
+            background: rgba(255,255,255,0.9); border-radius: 18px; padding: 1.8rem;
+            box-shadow: 0 4px 20px rgba(42,143,196,0.13); border: 1px solid rgba(255,255,255,0.8);
+        }
+        .place-info h1 { font-size: 1.5rem; color: #1a4f6e; margin-bottom: 0.3rem; }
+        .place-info .address { color: #5a8aa8; font-size: 0.9rem; margin-bottom: 1rem; }
+        .place-photos {
+            display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 1rem;
+        }
+        .place-photos img {
+            width: 120px; height: 90px; object-fit: cover; border-radius: 10px;
+            border: 2px solid rgba(42,143,196,0.2); flex-shrink: 0;
+        }
+        .place-photos .photo-error {
+            width: 120px; height: 90px; background: rgba(42,143,196,0.08);
+            border-radius: 10px; border: 2px solid rgba(42,143,196,0.15);
+            display: flex; align-items: center; justify-content: center; font-size: 2rem; flex-shrink: 0;
+        }
+        .stats-row { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+        .stat-item { display: flex; flex-direction: column; }
+        .stat-value { font-size: 1.4rem; font-weight: 700; color: #2a8fc4; }
+        .stat-label { font-size: 0.75rem; color: #8aacc0; text-transform: uppercase; letter-spacing: 0.05em; }
+        .stars-display { font-size: 1.1rem; color: #f59e0b; }
+        .creator-info { margin-top: 0.8rem; font-size: 0.83rem; color: #8aacc0; }
+
+        /* WRITE REVIEW CARD */
+        .review-form-card {
+            background: rgba(255,255,255,0.9); border-radius: 18px; padding: 1.8rem;
+            box-shadow: 0 4px 20px rgba(42,143,196,0.13); border: 1px solid rgba(255,255,255,0.8);
+        }
+        .review-form-card h2 { font-size: 1.15rem; color: #1a4f6e; margin-bottom: 1.2rem; }
+        .owner-notice {
+            background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3);
+            border-radius: 10px; padding: 0.9rem 1.2rem; color: #92400e; font-size: 0.88rem;
+        }
+        .already-reviewed {
+            background: rgba(22,163,74,0.08); border: 1px solid rgba(22,163,74,0.25);
+            border-radius: 10px; padding: 0.9rem 1.2rem; color: #166534; font-size: 0.88rem;
+        }
+        .login-notice {
+            background: rgba(42,143,196,0.08); border: 1px solid rgba(42,143,196,0.2);
+            border-radius: 10px; padding: 0.9rem 1.2rem; color: #1a4f6e; font-size: 0.88rem;
+        }
+        .login-notice a { color: #2a8fc4; font-weight: 600; }
+        .error-msg {
+            background: rgba(220,38,38,0.08); border: 1px solid rgba(220,38,38,0.25);
+            color: #dc2626; border-radius: 8px; padding: 10px 14px;
+            font-size: 0.88rem; margin-bottom: 1rem;
+        }
+        .field { margin-bottom: 1.1rem; }
+        .field label { display: block; font-size: 0.85rem; font-weight: 600; color: #2a6a8a; margin-bottom: 6px; }
+        .field textarea {
+            width: 100%; padding: 10px 14px; border: 1.5px solid rgba(42,143,196,0.3);
+            border-radius: 10px; font-size: 0.95rem; color: #1a4f6e; outline: none;
+            resize: vertical; min-height: 80px; font-family: inherit;
+            transition: border-color 0.2s; background: rgba(255,255,255,0.8);
+        }
+        .field textarea:focus { border-color: #2a8fc4; box-shadow: 0 0 0 3px rgba(42,143,196,0.12); }
+        .star-rating { display: flex; flex-direction: row-reverse; gap: 4px; justify-content: flex-end; }
+        .star-rating input { display: none; }
+        .star-rating label {
+            font-size: 2rem; cursor: pointer; color: #d1d5db; transition: color 0.15s;
+        }
+        .star-rating input:checked ~ label,
+        .star-rating label:hover,
+        .star-rating label:hover ~ label { color: #f59e0b; }
+        .btn-submit {
+            padding: 10px 28px; background: #2a8fc4; color: #fff; border: none;
+            border-radius: 12px; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+            transition: background 0.2s; box-shadow: 0 3px 10px rgba(42,143,196,0.3);
+        }
+        .btn-submit:hover { background: #1a6fa0; }
+
+        /* REVIEWS LIST */
+        .reviews-section h2 { font-size: 1.15rem; color: #1a4f6e; margin-bottom: 1rem; }
+        .reviews-list { display: flex; flex-direction: column; gap: 12px; }
+        .review-card {
+            background: rgba(255,255,255,0.88); border-radius: 14px; padding: 1.2rem;
+            box-shadow: 0 2px 10px rgba(42,143,196,0.09); border: 1px solid rgba(255,255,255,0.8);
+        }
+        .review-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem; }
+        .review-author { font-weight: 700; color: #1a4f6e; font-size: 0.9rem; }
+        .review-date { font-size: 0.78rem; color: #8aacc0; }
+        .review-stars { color: #f59e0b; font-size: 1rem; margin-bottom: 0.4rem; }
+        .review-text { color: #3a6a88; font-size: 0.9rem; line-height: 1.5; }
+        .review-text.empty { color: #a0bdd0; font-style: italic; }
+        .btn-delete-review {
+            background: none; border: none; cursor: pointer; color: #dc2626;
+            font-size: 0.8rem; font-weight: 600; padding: 4px 8px;
+            border-radius: 6px; transition: background 0.15s;
+        }
+        .btn-delete-review:hover { background: rgba(220,38,38,0.08); }
+        .no-reviews { text-align: center; color: #8aacc0; padding: 2rem; font-size: 0.95rem; }
+        .back-link { text-align: center; }
+        .back-link a { color: #2a8fc4; text-decoration: none; font-size: 0.88rem; }
+    </style>
+</head>
+<body>
+<nav>
+    <div class="nav-left">
+        <a href="/">🏠</a>
+        {#if username} Ciao, <span>{username}</span> {/if}
+    </div>
+    <div class="nav-right">
+        {#if user}
+            <a href="/logout">Esci</a>
+        {#else}
+            <a href="/login">Login</a>
+        {/if}
+    </div>
+</nav>
+
+<div class="container">
+
+
+    <div class="place-info">
+        <h1>{place.name}</h1>
+        <div class="address">{place.address}, {place.city}</div>
+
+        {#if photos && !photos.isEmpty}
+            <div class="place-photos">
+                {#for photo in photos}
+                    <img src="{photo.path}" alt="Foto locale"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                {/for}
+            </div>
+        {/if}
+
+        <div class="stats-row">
+            <div class="stat-item">
+                <span class="stat-value">{reviewCount}</span>
+                <span class="stat-label">Recensioni</span>
+            </div>
+            {#if reviewCount > 0}
+                <div class="stat-item">
+                <span class="stat-value stars-display">
+                    {#if avgRating >= 1}⭐{/if}{#if avgRating >= 2}⭐{/if}{#if avgRating >= 3}⭐{/if}{#if avgRating >= 4}⭐{/if}{#if avgRating >= 5}⭐{/if}
+                </span>
+                    <span class="stat-label">Media voti</span>
+                </div>
+            {/if}
+        </div>
+        <div class="creator-info">Pubblicato da: <strong>{creatorName}</strong></div>
+    </div>
+
+    <div class="review-form-card">
+        <h2>Scrivi una recensione</h2>
+
+        {#if msg && msg.length > 0}
+            <div class="error-msg">{msg}</div>
+        {/if}
+
+        {#if isOwner}
+            <div class="owner-notice">Non puoi recensire il tuo stesso locale.</div>
+        {#else if !user}
+            <div class="login-notice">Per scrivere una recensione devi <a href="/login">accedere</a> o <a href="/registration">registrarti</a>.</div>
+        {#else if alreadyReviewed}
+            <div class="already-reviewed">Hai già recensito questo locale.</div>
+        {#else}
+            <form action="/reviews/{place.id}" method="POST">
+                <div class="field">
+                    <label>Valutazione *</label>
+                    <div class="star-rating">
+                        <input type="radio" id="star5" name="rating" value="5" required>
+                        <label for="star5" title="5 stelle">★</label>
+                        <input type="radio" id="star4" name="rating" value="4">
+                        <label for="star4" title="4 stelle">★</label>
+                        <input type="radio" id="star3" name="rating" value="3">
+                        <label for="star3" title="3 stelle">★</label>
+                        <input type="radio" id="star2" name="rating" value="2">
+                        <label for="star2" title="2 stelle">★</label>
+                        <input type="radio" id="star1" name="rating" value="1">
+                        <label for="star1" title="1 stella">★</label>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="description">Commento</label>
+                    <textarea id="description" name="description" placeholder="Scrivi la tua esperienza…"></textarea>
+                </div>
+                <button type="submit" class="btn-submit">Pubblica recensione</button>
+            </form>
+        {/if}
+    </div>
+    <div class="reviews-section">
+        <h2>Recensioni ({reviewCount})</h2>
+        {#if reviews.isEmpty}
+            <div class="no-reviews">Ancora nessuna recensione. Sii il primo!</div>
+        {#else}
+            <div class="reviews-list">
+                {#for review in reviews}
+                    <div class="review-card">
+                        <div class="review-header">
+                            <div>
+                                <div class="review-author">Utente #{review.idUser}</div>
+                                {#if review.createdAt}
+                                    <div class="review-date">{review.createdAt}</div>
+                                {/if}
+                            </div>
+                            {#if user && user.role == "admin"}
+                                <form action="/reviews/{place.id}/delete/{review.id}" method="POST" style="display:inline">
+                                    <button type="submit" class="btn-delete-review" onclick="return confirm('Eliminare questa recensione?')">🗑 Elimina</button>
+                                </form>
+                            {/if}
+                        </div>
+                        <div class="review-stars">
+                            {#if review.rating >= 1}⭐{/if}{#if review.rating >= 2}⭐{/if}{#if review.rating >= 3}⭐{/if}{#if review.rating >= 4}⭐{/if}{#if review.rating >= 5}⭐{/if}
+                        </div>
+                        {#if review.description && review.description.length > 0}
+                            <div class="review-text">{review.description}</div>
+                        {#else}
+                            <div class="review-text empty">Nessun commento scritto.</div>
+                        {/if}
+                    </div>
+                {/for}
+            </div>
+        {/if}
+    </div>
+
+    <div class="back-link"><a href="/search">← Torna ai locali</a></div>
+
+</div>
+</body>
+</html>
