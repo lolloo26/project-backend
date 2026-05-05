@@ -17,6 +17,10 @@ public class ReviewRepository implements PanacheRepositoryBase<Review, Long> {
         return find("idPlace = ?1 ORDER BY createdAt DESC", idPlace).list();
     }
 
+    public List<Review> findPendingReviews() {
+        return find("approved = false ORDER BY createdAt DESC").list();
+    }
+
     public List<Review> findByIdUser(int idUser) {
         return find("idUser", idUser).list();
     }

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pannello Moderatore — Locali</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #def3fc 0%, #b8e4f7 40%, #cdeef9 100%);
+            display: flex; flex-direction: column;
+        }
+        nav {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 2rem; height: 60px;
+            background: rgba(255,255,255,0.55); backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.7);
+            box-shadow: 0 2px 12px rgba(100,180,230,0.15);
+        }
+        .nav-left { font-size: 0.95rem; color: #2a6a8a; font-weight: 600; }
+        .nav-left a { text-decoration: none; }
+        .nav-left span { color: #1a4f6e; }
+        .nav-right { display: flex; gap: 0.75rem; align-items: center; }
+        .nav-right a {
+            display: inline-block; padding: 7px 20px; background: #2a8fc4;
+            color: #fff; border-radius: 20px; text-decoration: none;
+            font-size: 0.88rem; font-weight: 600; transition: background 0.2s;
+        }
+        .nav-right a:hover { background: #1a6fa0; }
+        .nav-right a.btn-mod { background: #7c3aed; }
+        .nav-right a.btn-mod:hover { background: #6d28d9; }
+
+        .container { max-width: 900px; margin: 2rem auto; padding: 0 1.5rem; display: flex; flex-direction: column; gap: 2rem; }
+
+        .page-header { display: flex; align-items: center; gap: 12px; }
+        .page-header h1 { font-size: 1.6rem; color: #1a4f6e; font-weight: 700; }
+        .badge-mod {
+            background: #7c3aed; color: #fff; font-size: 0.75rem; font-weight: 700;
+            padding: 3px 10px; border-radius: 20px; letter-spacing: 0.04em;
+        }
+
+        .flash-msg {
+            background: rgba(22,163,74,0.1); border: 1px solid rgba(22,163,74,0.3);
+            color: #166534; border-radius: 10px; padding: 12px 16px; font-size: 0.9rem;
+        }
+        .flash-err {
+            background: rgba(220,38,38,0.08); border: 1px solid rgba(220,38,38,0.25);
+            color: #dc2626; border-radius: 10px; padding: 12px 16px; font-size: 0.9rem;
+        }
+
+        /* SECTION CARDS */
+        .section-card {
+            background: rgba(255,255,255,0.9); border-radius: 18px; padding: 1.8rem;
+            box-shadow: 0 4px 20px rgba(42,143,196,0.13); border: 1px solid rgba(255,255,255,0.8);
+        }
+        .section-card h2 {
+            font-size: 1.1rem; color: #1a4f6e; font-weight: 700;
+            margin-bottom: 1.2rem; display: flex; align-items: center; gap: 8px;
+        }
+        .section-card h2 .count-badge {
+            background: rgba(124,58,237,0.12); color: #7c3aed;
+            font-size: 0.78rem; font-weight: 700; padding: 2px 8px; border-radius: 12px;
+        }
+        .section-card h2 .count-badge.blue {
+            background: rgba(42,143,196,0.12); color: #2a8fc4;
+        }
+
+        .empty-state {
+            text-align: center; color: #8aacc0; padding: 1.5rem;
+            font-size: 0.9rem; font-style: italic;
+        }
+
+        /* PENDING REVIEWS */
+        .pending-list { display: flex; flex-direction: column; gap: 12px; }
+        .pending-card {
+            background: rgba(124,58,237,0.04); border: 1px solid rgba(124,58,237,0.15);
+            border-radius: 12px; padding: 1rem 1.2rem;
+        }
+        .pending-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+        .pending-meta { font-size: 0.82rem; color: #6a9ab8; }
+        .pending-meta strong { color: #2a6a8a; }
+        .pending-place { font-size: 0.9rem; font-weight: 700; color: #7c3aed; margin-bottom: 4px; }
+        .pending-stars { color: #f59e0b; font-size: 0.95rem; margin-bottom: 4px; }
+        .pending-text { color: #3a6a88; font-size: 0.88rem; line-height: 1.5; margin-bottom: 10px; }
+        .pending-text.empty { color: #a0bdd0; font-style: italic; }
+        .pending-actions { display: flex; gap: 8px; }
+        .btn-approve {
+            padding: 7px 18px; background: #16a34a; color: #fff; border: none;
+            border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-approve:hover { background: #15803d; }
+        .btn-reject {
+            padding: 7px 18px; background: none; color: #dc2626;
+            border: 1.5px solid rgba(220,38,38,0.4); border-radius: 8px;
+            font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: background 0.2s;
+        }
+        .btn-reject:hover { background: rgba(220,38,38,0.08); }
+
+        /* USER TABLE */
+        .user-table { width: 100%; border-collapse: collapse; }
+        .user-table th {
+            text-align: left; font-size: 0.78rem; font-weight: 700; color: #8aacc0;
+            text-transform: uppercase; letter-spacing: 0.06em;
+            padding: 8px 12px; border-bottom: 1.5px solid rgba(42,143,196,0.15);
+        }
+        .user-table td {
+            padding: 10px 12px; border-bottom: 1px solid rgba(42,143,196,0.08);
+            vertical-align: middle;
+        }
+        .user-table tr:last-child td { border-bottom: none; }
+        .user-table tr:hover td { background: rgba(42,143,196,0.03); }
+
+        .user-id { font-size: 0.78rem; color: #8aacc0; font-family: monospace; }
+        .role-badge {
+            display: inline-block; padding: 3px 10px; border-radius: 12px;
+            font-size: 0.75rem; font-weight: 700;
+        }
+        .role-badge.user { background: rgba(42,143,196,0.1); color: #2a6a8a; }
+        .role-badge.admin { background: rgba(124,58,237,0.12); color: #7c3aed; }
+
+        .inline-form { display: flex; gap: 6px; align-items: center; }
+        .inline-form input[type="text"] {
+            padding: 6px 10px; border: 1.5px solid rgba(42,143,196,0.3);
+            border-radius: 8px; font-size: 0.85rem; color: #1a4f6e;
+            background: rgba(255,255,255,0.8); outline: none; width: 140px;
+        }
+        .inline-form input[type="text"]:focus { border-color: #2a8fc4; }
+        .inline-form select {
+            padding: 6px 10px; border: 1.5px solid rgba(42,143,196,0.3);
+            border-radius: 8px; font-size: 0.85rem; color: #1a4f6e;
+            background: rgba(255,255,255,0.8); outline: none; cursor: pointer;
+        }
+        .btn-save {
+            padding: 6px 16px; background: #2a8fc4; color: #fff; border: none;
+            border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+            transition: background 0.2s; white-space: nowrap;
+        }
+        .btn-save:hover { background: #1a6fa0; }
+
+        @media (max-width: 640px) {
+            .user-table { font-size: 0.82rem; }
+            .inline-form input[type="text"] { width: 100px; }
+        }
+    </style>
+</head>
+<body>
+<nav>
+    <div class="nav-left">
+        <a href="/">🏠</a>
+        {#if username} Ciao, <span>{username}</span> {/if}
+    </div>
+    <div class="nav-right">
+        <a href="/search">Cerca</a>
+        <a href="/moderate" class="btn-mod">Moderazione</a>
+        <a href="/logout">Esci</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <div class="page-header">
+        <h1>Pannello Moderatore</h1>
+        <span class="badge-mod">ADMIN</span>
+    </div>
+
+    {#if msg && msg.length > 0}
+        <div class="flash-msg">✅ {msg}</div>
+    {/if}
+
+    <div class="section-card">
+        <h2>
+            Recensioni in attesa di approvazione
+            <span class="count-badge">{pending.size()}</span>
+        </h2>
+
+        {#if pending.isEmpty}
+            <div class="empty-state">Nessuna recensione in attesa.</div>
+        {#else}
+            <div class="pending-list">
+                {#for review in pending}
+                    <div class="pending-card">
+                        <div class="pending-header">
+                            <div>
+                                <div class="pending-place">{placeNames.get(review.idPlace)}</div>
+                                <div class="pending-meta">
+                                    da <strong>{userNames.get(review.idUser)}</strong>
+                                    {#if review.createdAt} · {review.createdAt}{/if}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pending-stars">
+                            {#if review.rating >= 1}⭐{/if}{#if review.rating >= 2}⭐{/if}{#if review.rating >= 3}⭐{/if}{#if review.rating >= 4}⭐{/if}{#if review.rating >= 5}⭐{/if}
+                        </div>
+                        {#if review.description && review.description.length > 0}
+                            <div class="pending-text">{review.description}</div>
+                        {#else}
+                            <div class="pending-text empty">Nessun commento scritto.</div>
+                        {/if}
+                        <div class="pending-actions">
+                            <form action="/moderate/review/approve/{review.id}" method="POST">
+                                <button type="submit" class="btn-approve">✔ Approva</button>
+                            </form>
+                            <form action="/moderate/review/delete/{review.id}" method="POST">
+                                <button type="submit" class="btn-reject" onclick="return confirm('Eliminare questa recensione?')">✕ Elimina</button>
+                            </form>
+                        </div>
+                    </div>
+                {/for}
+            </div>
+        {/if}
+    </div>
+
+
+    <div class="section-card">
+        <h2>
+            Gestione utenti
+            <span class="count-badge blue">{allUsers.size()}</span>
+        </h2>
+
+        {#if allUsers.isEmpty}
+            <div class="empty-state">Nessun utente registrato.</div>
+        {#else}
+            <table class="user-table">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Ruolo attuale</th>
+                    <th>Modifica</th>
+                </tr>
+                </thead>
+                <tbody>
+                {#for u in allUsers}
+                    <tr>
+                        <td><span class="user-id">#{u.id}</span></td>
+                        <td><strong>{u.username}</strong></td>
+                        <td>
+                            <span class="role-badge {u.role}">{u.role}</span>
+                        </td>
+                        <td>
+                            <form action="/moderate/user/update/{u.id}" method="POST" class="inline-form">
+                                <input type="text" name="username" value="{u.username}" placeholder="Nuovo username">
+                                <select name="role">
+                                    <option value="user" {#if u.role == "user"}selected{/if}>user</option>
+                                    <option value="admin" {#if u.role == "admin"}selected{/if}>admin</option>
+                                </select>
+                                <button type="submit" class="btn-save">Salva</button>
+                            </form>
+                        </td>
+                    </tr>
+                {/for}
+                </tbody>
+            </table>
+        {/if}
+    </div>
+
+</div>
+</body>
+</html>

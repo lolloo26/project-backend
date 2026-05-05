@@ -137,6 +137,9 @@
     </div>
     <div class="nav-right">
         {#if user}
+            {#if user.role == "admin"}
+                <a href="/moderate" style="background:#7c3aed;">Moderazione</a>
+            {/if}
             <a href="/logout">Esci</a>
         {#else}
             <a href="/login">Login</a>
@@ -181,7 +184,13 @@
         <h2>Scrivi una recensione</h2>
 
         {#if msg && msg.length > 0}
-            <div class="error-msg">{msg}</div>
+            {#if msg.startsWith("Recensione inviata")}
+                <div style="background:rgba(22,163,74,0.08);border:1px solid rgba(22,163,74,0.25);color:#166534;border-radius:8px;padding:10px 14px;font-size:0.88rem;margin-bottom:1rem;">
+                    ✅ {msg}
+                </div>
+            {#else}
+                <div class="error-msg">{msg}</div>
+            {/if}
         {/if}
 
         {#if isOwner}

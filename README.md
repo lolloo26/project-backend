@@ -86,3 +86,49 @@ at http://localhost:8080/some-page?name=World
 Create your web page using Quarkus RESTEasy & Qute
 
 [Related guide section...](https://quarkus.io/guides/qute#type-safe-templates)
+
+# Locali
+
+App full-stack con Quarkus per scoprire e recensire locali.
+
+## Requisiti
+
+- Java 17+
+- Maven 3.9+
+- PostgreSQL in locale sulla porta 5432
+
+## Setup database
+
+Crea un database chiamato `locali` e crea le tabelle necessarie (user, place, category, place_category, photo, review). Poi controlla le credenziali in `src/main/resources/application.properties`:
+
+```properties
+quarkus.datasource.username=postgres
+quarkus.datasource.password=260706
+quarkus.datasource.jdbc.url=jdbc:postgresql://localhost:5432/locali
+```
+
+Per creare il primo admin, aggiorna manualmente il ruolo nel DB dopo la registrazione:
+
+```sql
+UPDATE "user" SET role = 'admin' WHERE username = 'tuo_username';
+```
+App disponibile su **http://localhost:8080**
+
+## Pagine principali
+ 
+URL | Accesso | Funzione |
+`/` | tutti | home con lista locali 
+`/registration` | tutti | crea account 
+`/login` | tutti | accedi 
+`/search?query=...` | tutti | cerca locali per nome 
+`/nearby` | tutti | locali in un raggio a scelta
+`/reviews/{id}` | tutti | dettaglio locale + recensioni 
+`/publish` | loggati | aggiungi un locale 
+`/place/edit/{id}` | proprietario o admin | modifica locale 
+`/moderate` | solo admin | approva recensioni, gestisci utenti 
+
+## Ruoli
+
+- **user** — assegnato alla registrazione, può creare locali e recensioni
+- **admin** — può fare tutto + moderare recensioni e gestire utenti
+

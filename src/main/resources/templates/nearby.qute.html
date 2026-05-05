@@ -114,13 +114,11 @@
         }
         .coords-display.visible { display: block; }
 
-        /* ERROR */
         .error-msg {
             background: rgba(220,38,38,0.08); border: 1px solid rgba(220,38,38,0.25);
             color: #dc2626; border-radius: 10px; padding: 12px 16px; font-size: 0.88rem;
         }
 
-        /* RESULTS */
         .results-header { color: #1a4f6e; font-size: 1rem; font-weight: 600; }
         .results-header span { color: #2a8fc4; }
 
@@ -129,6 +127,7 @@
             background: rgba(255,255,255,0.88); border-radius: 14px; overflow: hidden;
             box-shadow: 0 3px 12px rgba(42,143,196,0.1); border: 1px solid rgba(255,255,255,0.8);
             transition: transform 0.2s, box-shadow 0.2s; flex: 0 0 340px;
+            cursor: pointer; text-decoration: none; color: inherit; display: block;
         }
         .place-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(42,143,196,0.2); }
 
@@ -169,7 +168,7 @@
         {#if username} Ciao, <span>{username}</span> {/if}
     </div>
     <div class="nav-right">
-        <a href="/search">🔍 Cerca</a>
+        <a href="/search">Cerca</a>
         {#if user}
             <a href="/logout">Esci</a>
         {#else}
@@ -209,30 +208,30 @@
                     <label>Raggio di ricerca</label>
                     <div class="radius-group">
                         <div class="radius-chip">
-                            <input type="radio" id="r2" name="radius" value="2" {#if radius == 2.0}checked{/if}>
+                            <input type="radio" id="r2" name="radius" value="2" {#if radius == 2}checked{/if}>
                             <label for="r2">2 km</label>
                         </div>
                         <div class="radius-chip">
-                            <input type="radio" id="r5" name="radius" value="5" {#if radius == 5.0}checked{/if}>
+                            <input type="radio" id="r5" name="radius" value="5" {#if radius == 5}checked{/if}>
                             <label for="r5">5 km</label>
                         </div>
                         <div class="radius-chip">
-                            <input type="radio" id="r10" name="radius" value="10" {#if radius == 10.0}checked{/if}>
+                            <input type="radio" id="r10" name="radius" value="10" {#if radius == 10}checked{/if}>
                             <label for="r10">10 km</label>
                         </div>
                         <div class="radius-chip">
-                            <input type="radio" id="r15" name="radius" value="15" {#if radius == 15.0}checked{/if}>
+                            <input type="radio" id="r15" name="radius" value="15" {#if radius == 15}checked{/if}>
                             <label for="r15">15 km</label>
                         </div>
                     </div>
                 </div>
-                <button type="submit" class="btn-search">🔍 Cerca locali</button>
+                <button type="submit" class="btn-search">Cerca locali</button>
             </form>
         </div>
 
         <div id="tab-auto" class="tab-panel">
             <button class="btn-geolocate" id="btn-geolocate" onclick="getLocation()">
-                🛰️ Rileva la mia posizione
+                 Rileva la mia posizione
             </button>
             <div class="geo-status" id="geo-status"></div>
             <div class="coords-display" id="coords-display"></div>
@@ -261,7 +260,7 @@
                         </div>
                     </div>
                 </div>
-                <button type="submit" class="btn-search">🔍 Cerca locali vicino a me</button>
+                <button type="submit" class="btn-search">Cerca locali vicino a me</button>
             </form>
         </div>
     </div>
@@ -274,7 +273,6 @@
         <hr class="divider">
         {#if results.isEmpty}
             <div class="no-results">
-                <span class="icon">🔍</span>
                 <p>Nessun locale trovato nel raggio di <strong>{radius} km</strong> dalle coordinate inserite.</p>
                 <p style="margin-top:6px;font-size:0.82rem;">Assicurati che i locali abbiano le coordinate salvate.</p>
             </div>
@@ -284,7 +282,7 @@
             </div>
             <div class="place-grid">
                 {#for place in results}
-                    <div class="place-card">
+                    <a href="/reviews/{place.id}" class="place-card">
                         {#if photosMap.get(place.id) && !photosMap.get(place.id).isEmpty}
                             <div class="card-photos">
                                 <img src="{photosMap.get(place.id).get(0).path}" alt="Foto"
@@ -304,10 +302,9 @@
                             {/if}
                             <div class="card-footer">
                                 <span>di: {creatorNames.get(place.iduser)}</span>
-                                <a href="/reviews/{place.id}" class="btn-reviews">⭐ Recensioni</a>
                             </div>
                         </div>
-                    </div>
+                    </a>
                 {/for}
             </div>
         {/if}

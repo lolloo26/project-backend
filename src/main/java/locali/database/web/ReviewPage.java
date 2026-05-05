@@ -88,7 +88,7 @@ public class ReviewPage {
             return Response.seeOther(URI.create("/reviews/" + placeId + "?msg=" + result.replace(" ", "+"))).build();
         }
 
-        return Response.seeOther(URI.create("/reviews/" + placeId)).build();
+        return Response.seeOther(URI.create("/reviews/" + placeId + "?msg=Recensione+inviata+e+in+attesa+di+approvazione")).build();
     }
 
     @POST

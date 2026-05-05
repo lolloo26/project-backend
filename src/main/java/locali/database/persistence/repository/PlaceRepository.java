@@ -13,12 +13,10 @@ import java.util.Map;
 @ApplicationScoped
 public class PlaceRepository implements PanacheRepositoryBase<Place, Long> {
 
-    @Inject
-    EntityManager em;
-
     public List<Place> findByQuery(String searchTerm) {
         String pattern = "%" + searchTerm.toLowerCase() + "%";
-        return find("LOWER(name) LIKE :name", Map.of("name", pattern)).list();
+        return find("LOWER(name) LIKE :name OR LOWER(city) LIKE :city ORDER BY id DESC",
+                Map.of("name", pattern, "city", pattern)).list();
     }
 
     public List<Place> findByIduser(int iduser) {

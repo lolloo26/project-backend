@@ -1,6 +1,7 @@
 package locali.database.service;
 
 import io.quarkus.elytron.security.common.BcryptUtil;
+import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -77,7 +78,7 @@ public class UserServices {
     }
 
     public List<Place> searchPlaces(String query) {
-        if (query == null || query.isBlank()) return placeRepository.listAll();
+        if (query == null || query.isBlank()) return placeRepository.listAll(Sort.by("id").descending());
         return placeRepository.findByQuery(query.trim());
     }
 
@@ -218,7 +219,7 @@ public class UserServices {
         review.setDescription(description != null ? description.trim() : "");
         review.setRating(rating);
         review.setCreatedAt(LocalDateTime.now());
-        review.setApproved(true);
+        review.setApproved(false); // richiede approvazione del moderatore
         reviewRepository.persist(review);
         return "SUCCESS";
     }
@@ -244,6 +245,48 @@ public class UserServices {
         Map<Integer, Long> map = new HashMap<>();
         for (Place p : places) {
             map.put(p.getId(), reviewRepository.countByIdPlace(p.getId()));
+        }
+        return map;
+    }
+
+    public List<Review> getPendingReviews() {
+        return reviewRepository.findPendingReviews();
+    }
+
+    @Transactional
+    public void approveReview(int reviewId) {
+        Review review = reviewRepository.findById((long) reviewId);
+        if (review != null) {
+            review.setApproved(true);
+        }
+    }
+
+    public List<User> getAllUsers() {
+        return userRepository.listAll();
+    }
+
+    @Transactional
+    public String updateUser(int userId, String newUsername, String newRole) {
+        User target = userRepository.findById(userId);
+        if (target == null) return "Utente non trovato!";
+        if (newUsername != null && !newUsername.isBlank() && !newUsername.equals(target.getUsername())) {
+            if (userRepository.existsByUsername(newUsername.trim())) return "Username già in uso!";
+            target.setUsername(newUsername.trim());
+        }
+        if (newRole != null && !newRole.isBlank()) {
+            try {
+                target.setRole(User.UserRole.valueOf(newRole.trim()));
+            } catch (IllegalArgumentException e) {
+                return "Ruolo non valido!";
+            }
+        }
+        return "SUCCESS";
+    }
+
+    public Map<Integer, String> getPlaceNamesMap() {
+        Map<Integer, String> map = new HashMap<>();
+        for (Place p : placeRepository.listAll()) {
+            map.put(p.getId(), p.getName());
         }
         return map;
     }
